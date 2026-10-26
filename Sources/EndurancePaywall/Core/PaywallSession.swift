@@ -12,6 +12,8 @@ import Foundation
 @MainActor
 final class PaywallSession {
     let source: String
+    /// Exit offer: the paywall whose close opened this one. Sent on every event.
+    let triggerSource: String?
     private let analytics: any PaywallAnalytics
 
     private(set) var offeringId: String?
@@ -22,8 +24,9 @@ final class PaywallSession {
     private var packageId: String?
     private var productId: String?
 
-    init(source: String, analytics: any PaywallAnalytics) {
+    init(source: String, triggerSource: String? = nil, analytics: any PaywallAnalytics) {
         self.source = source
+        self.triggerSource = triggerSource
         self.analytics = analytics
     }
 
@@ -74,6 +77,12 @@ final class PaywallSession {
         if closeReason == nil { closeReason = .close }
     }
 
+    /// How it ended (`nil` until `ended()`), for the exit offer.
+    var outcome: PaywallOutcome? {
+        guard didClose else { return nil }
+        return PaywallOutcome(source: source, offeringId: offeringId, reason: closeReason ?? .swipe)
+    }
+
     /// The paywall left the screen. Anything not explained before is a swipe.
     func ended() {
         guard !didClose else { return }
@@ -103,6 +112,6 @@ final class PaywallSession {
     }
 
     private func makeEvent(_ name: PaywallEvent.Name) -> PaywallEvent {
-        PaywallEvent(name: name, source: source, offeringId: offeringId)
+        PaywallEvent(name: name, source: source, offeringId: offeringId, triggerSource: triggerSource)
     }
 }

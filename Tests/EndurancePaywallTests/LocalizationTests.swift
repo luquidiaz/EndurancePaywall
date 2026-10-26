@@ -9,7 +9,9 @@ struct LocalizationTests {
         "en", "es", "pt-BR", "de", "fr", "it", "ja", "ko",
         "zh-Hans", "zh-Hant", "nl", "sv", "pl", "tr"
     ]
-    static let keys = ["paywall.close", "paywall.unavailable.title", "paywall.unavailable.message"]
+    static let keys = ["paywall.close", "paywall.unavailable.title", "paywall.unavailable.message",
+                       "paywall.exit.survey.title", "paywall.exit.survey.question", "paywall.exit.survey.skip"]
+        + PaywallExitSurveyOption.allCases.map(\.titleKey)
 
     @Test(arguments: languages)
     func everyPackageStringIsTranslated(language: String) throws {

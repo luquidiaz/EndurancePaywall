@@ -28,6 +28,8 @@ public struct EndurancePaywallView<Placeholder: View>: View {
     @State private var phase: Phase
     @State private var isCloseButtonVisible: Bool
     private let closeButtonTimer: PaywallCloseButtonTimer
+    /// Set by the presentation modifiers: how this paywall ended, for the exit offer.
+    private let outcomeRecorder: PaywallOutcomeRecorder?
 
     enum Phase {
         case loading
@@ -50,17 +52,23 @@ public struct EndurancePaywallView<Placeholder: View>: View {
         placeholder: Placeholder?,
         analytics: (any PaywallAnalytics)? = nil,
         initialPhase: Phase? = nil,
-        closeButtonTimer: PaywallCloseButtonTimer? = nil
+        closeButtonTimer: PaywallCloseButtonTimer? = nil,
+        offering: Offering? = nil,
+        triggerSource: String? = nil,
+        outcomeRecorder: PaywallOutcomeRecorder? = nil
     ) {
         self.placeholder = placeholder
+        self.outcomeRecorder = outcomeRecorder
         let timer = closeButtonTimer ?? PaywallCloseButtonTimer(delay: EndurancePaywall.configuration.closeButtonDelay)
         self.closeButtonTimer = timer
         _isCloseButtonVisible = State(initialValue: timer.isVisibleImmediately)
         _session = State(initialValue: PaywallSession(
             source: source,
+            triggerSource: triggerSource,
             analytics: analytics ?? EndurancePaywall.configuration.analytics
         ))
-        _phase = State(initialValue: initialPhase ?? Self.initialPhase(source: source))
+        // A given offering (the exit offer) skips the source's resolution.
+        _phase = State(initialValue: initialPhase ?? offering.map(Phase.loaded) ?? Self.initialPhase(source: source))
     }
 
     private static func initialPhase(source: String) -> Phase {
@@ -85,7 +93,10 @@ public struct EndurancePaywallView<Placeholder: View>: View {
                 session.premiumUnlocked()
                 dismiss()
             }
-            .onDisappear { session.ended() }
+            .onDisappear {
+                session.ended()
+                outcomeRecorder?.record(session.outcome)
+            }
     }
 
     @ViewBuilder

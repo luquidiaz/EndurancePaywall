@@ -13,6 +13,12 @@ public struct PaywallEvent: Sendable, Equatable {
         case purchaseFailed = "purchase_failed"
         case restoreCompleted = "restore_completed"
         case restoreFailed = "restore_failed"
+        /// An X close on an exit-offer source didn't open the exit offer (`reason`: `PaywallExitOfferSkipReason`).
+        case exitOfferSkipped = "exit_offer_skipped"
+        case exitOfferSurveyShown = "exit_offer_survey_shown"
+        /// `answer`: the `PaywallExitSurveyOption` raw value.
+        case exitOfferSurveyAnswered = "exit_offer_survey_answered"
+        case exitOfferSurveySkipped = "exit_offer_survey_skipped"
     }
 
     /// Why the paywall went away (`paywall_closed`).
@@ -36,6 +42,12 @@ public struct PaywallEvent: Sendable, Equatable {
     public var reason: CloseReason?
     public var errorCode: Int?
     public var isPremium: Bool?
+    /// Exit offer: the paywall whose close triggered it (`onboarding`).
+    public var triggerSource: String?
+    /// `exit_offer_skipped`: why (sent as `reason`).
+    public var skipReason: PaywallExitOfferSkipReason?
+    /// `exit_offer_survey_answered`: the option's raw value.
+    public var answer: String?
 
     public init(
         name: Name,
@@ -46,7 +58,10 @@ public struct PaywallEvent: Sendable, Equatable {
         paywallRevision: Int? = nil,
         reason: CloseReason? = nil,
         errorCode: Int? = nil,
-        isPremium: Bool? = nil
+        isPremium: Bool? = nil,
+        triggerSource: String? = nil,
+        skipReason: PaywallExitOfferSkipReason? = nil,
+        answer: String? = nil
     ) {
         self.name = name
         self.source = source
@@ -57,6 +72,9 @@ public struct PaywallEvent: Sendable, Equatable {
         self.reason = reason
         self.errorCode = errorCode
         self.isPremium = isPremium
+        self.triggerSource = triggerSource
+        self.skipReason = skipReason
+        self.answer = answer
     }
 
     /// Parameters ready for Firebase Analytics (snake_case, only the ones set).
@@ -69,6 +87,9 @@ public struct PaywallEvent: Sendable, Equatable {
         if let reason { parameters["reason"] = reason.rawValue }
         if let errorCode { parameters["error_code"] = errorCode }
         if let isPremium { parameters["is_premium"] = isPremium ? 1 : 0 }
+        if let triggerSource { parameters["trigger_source"] = triggerSource }
+        if let skipReason { parameters["reason"] = skipReason.rawValue }
+        if let answer { parameters["answer"] = answer }
         return parameters
     }
 }

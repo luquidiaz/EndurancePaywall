@@ -88,6 +88,7 @@ struct EventTests {
         #expect(PaywallEvent(name: .paywallShown, source: "s").parameters.count == 1)
         #expect(Set(PaywallEvent.Name.allCases.map(\.rawValue)) == [
             "paywall_shown", "paywall_closed", "purchase_started", "purchase_completed",
-            "purchase_cancelled", "purchase_failed", "restore_completed", "restore_failed"])
+            "purchase_cancelled", "purchase_failed", "restore_completed", "restore_failed",
+            "exit_offer_skipped", "exit_offer_survey_shown", "exit_offer_survey_answered", "exit_offer_survey_skipped"])
     }
 }

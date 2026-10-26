@@ -29,6 +29,9 @@ public struct EndurancePaywallConfiguration: Sendable {
     /// Firebase integration). `nil` = not linked. The package doesn't import
     /// Firebase: the app passes the id. See `EndurancePaywall.setFirebaseAppInstanceID`.
     public var firebaseAppInstanceID: String?
+    /// Exit offer after closing the onboarding paywall (0.4.0). `nil` = off
+    /// (default). See `PaywallExitOffer` and docs/specs/paywall-exit-offer.md.
+    public var exitOffer: PaywallExitOffer?
 
     /// Portfolio standard for `closeButtonDelay` (Lucas, 2026-10-12).
     public static let defaultCloseButtonDelay: TimeInterval = 8
@@ -43,7 +46,8 @@ public struct EndurancePaywallConfiguration: Sendable {
         analytics: any PaywallAnalytics = NoPaywallAnalytics(),
         verboseLogs: Bool = false,
         closeButtonDelay: TimeInterval = EndurancePaywallConfiguration.defaultCloseButtonDelay,
-        firebaseAppInstanceID: String? = nil
+        firebaseAppInstanceID: String? = nil,
+        exitOffer: PaywallExitOffer? = nil
     ) {
         self.apiKey = apiKey
         self.entitlementId = entitlementId
@@ -55,6 +59,7 @@ public struct EndurancePaywallConfiguration: Sendable {
         self.verboseLogs = verboseLogs
         self.closeButtonDelay = closeButtonDelay
         self.firebaseAppInstanceID = firebaseAppInstanceID
+        self.exitOffer = exitOffer
     }
 
     /// Placement for a source, if any.
@@ -118,6 +123,7 @@ public enum EndurancePaywall {
         verboseLogs: Bool = false,
         closeButtonDelay: TimeInterval = EndurancePaywallConfiguration.defaultCloseButtonDelay,
         firebaseAppInstanceID: String? = nil,
+        exitOffer: PaywallExitOffer? = nil,
         userProperty: (@Sendable (_ value: String?, _ name: String) -> Void)? = nil,
         analytics: @escaping @Sendable (PaywallEvent) -> Void
     ) {
@@ -130,9 +136,16 @@ public enum EndurancePaywall {
             analytics: ClosurePaywallAnalytics(analytics, userProperty: userProperty),
             verboseLogs: verboseLogs,
             closeButtonDelay: closeButtonDelay,
-            firebaseAppInstanceID: firebaseAppInstanceID
+            firebaseAppInstanceID: firebaseAppInstanceID,
+            exitOffer: exitOffer
         ))
     }
+
+    /// The exit offer was already presented on this install (it never shows again).
+    public static var hasShownExitOffer: Bool { ExitOfferStore().hasShown }
+
+    /// Forget that the exit offer was shown (debug menus, UI tests).
+    public static func resetExitOffer() { ExitOfferStore().reset() }
 }
 
 extension Offerings {

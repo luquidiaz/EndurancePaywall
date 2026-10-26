@@ -109,4 +109,6 @@ public enum PaywallSource {
     public static let settings = "settings"
     public static let automatic = "automatic"
     public static let widget = "widget"
+    /// The exit offer shown once after closing the onboarding paywall (0.4.0).
+    public static let exitOffer = "exit_offer"
 }

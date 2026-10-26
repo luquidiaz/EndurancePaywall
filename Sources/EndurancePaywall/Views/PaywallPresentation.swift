@@ -30,6 +30,9 @@ public struct PaywallRequest: Identifiable, Hashable, Sendable {
 extension View {
     /// Presents the standard paywall, full screen by default.
     /// `onDismiss` runs after it closes for any reason (X, purchase, the app).
+    /// With `EndurancePaywallConfiguration.exitOffer` set, a close with the X
+    /// from an enabled source may open the exit offer once; `onDismiss` then
+    /// runs when the exit offer closes (once per presentation).
     public func endurancePaywall(
         isPresented: Binding<Bool>,
         source: String,
@@ -75,17 +78,34 @@ struct PaywallItemPresentationModifier: ViewModifier {
     let style: PaywallPresentationStyle
     let onDismiss: (() -> Void)?
 
+    @State private var recorder = PaywallOutcomeRecorder()
+    @State private var exitRequest: ExitOfferRequest?
+
     func body(content: Content) -> some View {
+        presenting(content)
+            .exitOfferCover(item: $exitRequest, style: style, onDismiss: onDismiss)
+    }
+
+    @ViewBuilder
+    private func presenting(_ content: Content) -> some View {
         switch style {
         case .sheet:
-            content.sheet(item: $item, onDismiss: onDismiss) { request in
-                EndurancePaywallView<Never>(source: request.source, placeholder: nil)
+            content.sheet(item: $item, onDismiss: mainDismissed) { request in
+                EndurancePaywallView<Never>(source: request.source, placeholder: nil, outcomeRecorder: recorder)
             }
         case .fullScreen:
-            content.fullScreenCover(item: $item, onDismiss: onDismiss) { request in
-                EndurancePaywallView<Never>(source: request.source, placeholder: nil)
+            content.fullScreenCover(item: $item, onDismiss: mainDismissed) { request in
+                EndurancePaywallView<Never>(source: request.source, placeholder: nil, outcomeRecorder: recorder)
             }
         }
+    }
+
+    private func mainDismissed() {
+        ExitOfferCoordinator.mainPaywallDismissed(
+            recorder: recorder,
+            present: { exitRequest = $0 },
+            finish: { onDismiss?() }
+        )
     }
 }
 
@@ -96,16 +116,33 @@ struct PaywallPresentationModifier<Placeholder: View>: ViewModifier {
     let placeholder: Placeholder?
     let onDismiss: (() -> Void)?
 
+    @State private var recorder = PaywallOutcomeRecorder()
+    @State private var exitRequest: ExitOfferRequest?
+
     func body(content: Content) -> some View {
+        presenting(content)
+            .exitOfferCover(item: $exitRequest, style: style, onDismiss: onDismiss)
+    }
+
+    @ViewBuilder
+    private func presenting(_ content: Content) -> some View {
         switch style {
         case .sheet:
-            content.sheet(isPresented: $isPresented, onDismiss: onDismiss) { paywall }
+            content.sheet(isPresented: $isPresented, onDismiss: mainDismissed) { paywall }
         case .fullScreen:
-            content.fullScreenCover(isPresented: $isPresented, onDismiss: onDismiss) { paywall }
+            content.fullScreenCover(isPresented: $isPresented, onDismiss: mainDismissed) { paywall }
         }
     }
 
     private var paywall: EndurancePaywallView<Placeholder> {
-        EndurancePaywallView(source: source, placeholder: placeholder)
+        EndurancePaywallView(source: source, placeholder: placeholder, outcomeRecorder: recorder)
+    }
+
+    private func mainDismissed() {
+        ExitOfferCoordinator.mainPaywallDismissed(
+            recorder: recorder,
+            present: { exitRequest = $0 },
+            finish: { onDismiss?() }
+        )
     }
 }
