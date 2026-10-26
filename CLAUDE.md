@@ -17,6 +17,9 @@ depende de Firebase: los eventos salen por `PaywallAnalytics`.
 - `EndurancePaywallView` (RevenueCatUI + la X del paquete), `PremiumState` (`EndurancePaywall.premium`).
 - `PaywallOfferingResolver` (placement → current → fallback), `PaywallSession` (eventos, interno).
 - `PaywallTrigger` / `PaywallTriggerPolicy`, `PaywallSource`.
+- Exit offer (0.4.0, opt-in): `PaywallExitOffer`, `PaywallExitSurvey`, `PaywallFeedbackSink`;
+  lógica pura en `ExitOfferPolicy`, presentación en `Views/ExitOfferPresentation.swift`.
+  Spec: `../docs/specs/paywall-exit-offer.md`.
 
 ## Reglas
 

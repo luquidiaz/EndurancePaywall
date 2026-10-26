@@ -104,6 +104,24 @@ func didAddBirthday() {
 
 The onboarding and locked features always show the paywall; only the automatic one goes through the trigger.
 
+### 5. Exit offer (optional, 0.4.0)
+
+Once per install, closing the **onboarding** paywall with the X opens a second paywall with the offering of the RevenueCat placement `exit_offer` (offering with metadata `{"exit_offer": true}`, different from the first one, dashboard paywall without a close button).
+
+```swift
+EndurancePaywall.configure(..., exitOffer: PaywallExitOffer())
+// with the survey and the feedback API:
+EndurancePaywall.configure(..., exitOffer: PaywallExitOffer(survey: PaywallExitSurvey(sink: FeedbackAPI())))
+```
+
+```swift
+struct FeedbackAPI: PaywallFeedbackSink {
+    func submit(_ feedback: PaywallExitFeedback) async { /* POST, see feedback-api.md */ }
+}
+```
+
+Never after a purchase, never when premium, never stacked: it opens after the first cover finishes dismissing, its X is visible at once, and the app's `onDismiss` runs when it closes. Not available when embedding `EndurancePaywallView` directly. Debug: `EndurancePaywall.resetExitOffer()`.
+
 ## Events
 
 | Event | When | Extra parameters |
@@ -116,8 +134,10 @@ The onboarding and locked features always show the paywall; only the automatic o
 | `purchase_failed` | Purchase error | `package_id`, `product_id`, `error_code` |
 | `restore_completed` | Restore finished | `is_premium` |
 | `restore_failed` | Restore error | `error_code` |
+| `exit_offer_skipped` | X close on an exit-offer source that didn't open it | `reason`: `already_shown`, `premium`, `no_offering`, `same_offering`, `no_packages`, `not_flagged` |
+| `exit_offer_survey_shown` / `_answered` / `_skipped` | Survey before the exit offer | `answer` (`too_expensive`, `just_trying`, `missing_feature`, `not_clear`, `other`), `trigger_source` |
 
-All events carry `source` and, when known, `offering_id`.
+All events carry `source` and, when known, `offering_id`. The exit offer's paywall events use `source: exit_offer` plus `trigger_source` (the closed paywall).
 
 ## The X
 

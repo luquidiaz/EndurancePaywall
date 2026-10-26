@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.0 - 2026-10-25
+
+Exit offer: a second paywall with a better offer, shown **once per install** when the user closes the onboarding paywall with the X without buying (spec: `docs/specs/paywall-exit-offer.md` in the workspace). Additive and opt-in: with `exitOffer` unset (the default) nothing changes, including the timing of `onDismiss`.
+
+- `EndurancePaywallConfiguration.exitOffer` / `configure(apiKey:...exitOffer:)` with `PaywallExitOffer` (placement `exit_offer`, `fallbackOfferingId`, `sources` = onboarding, `requiredMetadataKey` = `exit_offer`, `presentationDelay` 0.4 s, `closeButtonDelay` 0: the X shows from the first frame).
+- The offering comes from the placement (then the fallback id), never from the current offering, and must differ from the closed one, have packages and carry the metadata flag. Otherwise nothing is shown: removing the placement in RevenueCat turns it off without a release.
+- Presented by `.endurancePaywall(isPresented:)` and `.endurancePaywall(item:)` as a sibling cover after the first one finishes dismissing (never stacked). Only after `reason: close`; never after a purchase/restore or when premium. The app's `onDismiss` runs once, when the exit offer closes.
+- Optional one-question survey (`PaywallExitSurvey`, 5 options + Skip, 14 languages) before the offer; answers go to analytics and to `PaywallFeedbackSink` (`PaywallExitFeedback`, no user ids, called detached, no retries).
+- `PaywallSource.exitOffer`; events `exit_offer_skipped` (`reason`), `exit_offer_survey_shown`, `exit_offer_survey_answered` (`answer`), `exit_offer_survey_skipped`; every event of the exit paywall has `source: exit_offer` and `trigger_source`. New `PaywallEvent` fields `triggerSource`, `skipReason`, `answer`. New `PaywallEvent.Name` cases: switch with `default`.
+- `EndurancePaywall.hasShownExitOffer` and `resetExitOffer()` for debug menus and UI tests.
+- RevenueCat's own dashboard exit offers don't apply: they only fire with `presentPaywall`/`presentPaywallIfNeeded`, and the package embeds `PaywallView`.
+
 ## 0.3.0 - 2026-10-21
 
 Link the paywall with Firebase Analytics, so funnels and retention can be split by subscription status. Additive: no call site has to change.
