@@ -1,5 +1,27 @@
 import Foundation
 
+/// Per-presentation override of when the package's X appears (0.5.0).
+/// `.configured` (the default of every modifier) keeps the global
+/// `EndurancePaywallConfiguration.closeButtonDelay`, so existing call sites
+/// behave exactly as before.
+public enum PaywallCloseButtonTiming: Hashable, Sendable {
+    /// Use `EndurancePaywallConfiguration.closeButtonDelay` (8 s by default).
+    case configured
+    /// The X is visible from the first frame (no wait, no fade).
+    case immediate
+    /// Hide the X for this many seconds, whatever the configuration says.
+    case delayed(TimeInterval)
+
+    /// Seconds the X stays hidden, given the configured delay.
+    func delay(configured: TimeInterval) -> TimeInterval {
+        switch self {
+        case .configured: configured
+        case .immediate: 0
+        case .delayed(let seconds): seconds
+        }
+    }
+}
+
 /// When the package's X appears: hidden for `delay` seconds after the
 /// paywall shows up, then it fades in and works normally.
 ///

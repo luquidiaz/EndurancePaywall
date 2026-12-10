@@ -92,6 +92,33 @@ struct CloseButtonTests {
         #expect(ContinuousClock.now - start >= .milliseconds(200))
     }
 
+    @Test func timingResolvesAgainstTheConfiguredDelay() {
+        #expect(PaywallCloseButtonTiming.configured.delay(configured: 8) == 8)
+        #expect(PaywallCloseButtonTiming.configured.delay(configured: 3) == 3)
+        #expect(PaywallCloseButtonTiming.immediate.delay(configured: 8) == 0)
+        #expect(PaywallCloseButtonTiming.delayed(2).delay(configured: 8) == 2)
+        #expect(PaywallCloseButtonTiming.delayed(2).delay(configured: 0) == 2)
+    }
+
+    @Test func requestDefaultsToTheConfiguredTiming() {
+        #expect(PaywallRequest(source: "x").closeButton == .configured)
+        #expect(PaywallRequest(source: "x", closeButton: .immediate).closeButton == .immediate)
+    }
+
+    @MainActor
+    @Test func presentationTimingOverridesTheConfiguredDelay() {
+        EndurancePaywall.configure(apiKey: nil, entitlementId: "premium", premiumCache: nil, closeButtonDelay: 8) { _ in }
+        defer { EndurancePaywall.configure(apiKey: nil, entitlementId: "premium", premiumCache: nil) { _ in } }
+        // `EndurancePaywallView` shows the X from the first frame only when its timer has no delay.
+        func visibleImmediately(_ timing: PaywallCloseButtonTiming) -> Bool {
+            let delay = timing.delay(configured: EndurancePaywall.configuration.closeButtonDelay)
+            return PaywallCloseButtonTimer(delay: delay).isVisibleImmediately
+        }
+        #expect(!visibleImmediately(.configured))
+        #expect(visibleImmediately(.immediate))
+        #expect(!visibleImmediately(.delayed(1)))
+    }
+
     @Test func fullScreenIsTheStandardPresentation() {
         #expect(PaywallPresentationStyle.standard == .fullScreen)
     }
