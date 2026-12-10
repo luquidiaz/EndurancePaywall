@@ -8,7 +8,8 @@ import SwiftUI
 /// The X belongs to the package in every phase (loading, failure,
 /// "unavailable", the `unconfigured:` placeholder and the dashboard
 /// paywall): hidden for `EndurancePaywallConfiguration.closeButtonDelay`
-/// seconds (8 by default), then it fades in. Dashboard paywalls must NOT
+/// seconds (8 by default; override per presentation with `closeButton:`),
+/// then it fades in. Dashboard paywalls must NOT
 /// have their own close button: the package can't delay it, and the user
 /// would see two.
 ///
@@ -43,8 +44,10 @@ public struct EndurancePaywallView<Placeholder: View>: View {
     ///   - unconfigured: shown instead of the paywall while RevenueCat isn't
     ///     configured (e.g. a DEBUG mock). The package's X (with the same
     ///     delay) is drawn over it: don't add another one.
-    public init(source: String, unconfigured: Placeholder) {
-        self.init(source: source, placeholder: unconfigured)
+    ///   - closeButton: when the X appears; `.configured` (default) uses the
+    ///     configuration's `closeButtonDelay`.
+    public init(source: String, unconfigured: Placeholder, closeButton: PaywallCloseButtonTiming = .configured) {
+        self.init(source: source, placeholder: unconfigured, closeButton: closeButton)
     }
 
     init(
@@ -52,6 +55,7 @@ public struct EndurancePaywallView<Placeholder: View>: View {
         placeholder: Placeholder?,
         analytics: (any PaywallAnalytics)? = nil,
         initialPhase: Phase? = nil,
+        closeButton: PaywallCloseButtonTiming = .configured,
         closeButtonTimer: PaywallCloseButtonTimer? = nil,
         offering: Offering? = nil,
         triggerSource: String? = nil,
@@ -59,7 +63,9 @@ public struct EndurancePaywallView<Placeholder: View>: View {
     ) {
         self.placeholder = placeholder
         self.outcomeRecorder = outcomeRecorder
-        let timer = closeButtonTimer ?? PaywallCloseButtonTimer(delay: EndurancePaywall.configuration.closeButtonDelay)
+        let timer = closeButtonTimer ?? PaywallCloseButtonTimer(
+            delay: closeButton.delay(configured: EndurancePaywall.configuration.closeButtonDelay)
+        )
         self.closeButtonTimer = timer
         _isCloseButtonVisible = State(initialValue: timer.isVisibleImmediately)
         _session = State(initialValue: PaywallSession(
@@ -195,7 +201,7 @@ public struct EndurancePaywallView<Placeholder: View>: View {
 
 extension EndurancePaywallView where Placeholder == Never {
     /// Paywall with the package's "unavailable" screen while RevenueCat isn't configured.
-    public init(source: String) {
-        self.init(source: source, placeholder: nil)
+    public init(source: String, closeButton: PaywallCloseButtonTiming = .configured) {
+        self.init(source: source, placeholder: nil, closeButton: closeButton)
     }
 }

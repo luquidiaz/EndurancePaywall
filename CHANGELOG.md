@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0 - 2026-12-10
+
+Per-presentation control of the X timing. Additive: the default keeps the configured delay (8 s), so no call site changes behavior.
+
+- `PaywallCloseButtonTiming`: `.configured` (default, uses `EndurancePaywallConfiguration.closeButtonDelay`), `.immediate` (X from the first frame) and `.delayed(seconds)`.
+- `closeButton:` parameter on the three `.endurancePaywall` modifiers, on `PaywallRequest(source:closeButton:)` and on `EndurancePaywallView.init`. It affects that presentation only; the global `closeButtonDelay` and the exit offer's own `closeButtonDelay` are untouched.
+
 ## 0.4.0 - 2026-10-25
 
 Exit offer: a second paywall with a better offer, shown **once per install** when the user closes the onboarding paywall with the X without buying (spec: `docs/specs/paywall-exit-offer.md` in the workspace). Additive and opt-in: with `exitOffer` unset (the default) nothing changes, including the timing of `onDismiss`.

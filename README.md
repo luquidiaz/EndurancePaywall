@@ -146,6 +146,11 @@ The package owns the X, in every phase: loading, failure, the "unavailable" scre
 - Hidden (no taps, hidden from VoiceOver) for `closeButtonDelay` seconds, **8 by default**, then a 0.35 s fade-in. The delay starts when the paywall appears and doesn't restart when the offering finishes loading.
 - Tapping it logs `paywall_closed` with `reason: close` and dismisses.
 - Change the delay in the configuration (`closeButtonDelay:`), e.g. `0` in UI tests.
+- Override it for one presentation (0.5.0) with `closeButton:` on any `.endurancePaywall` modifier or `PaywallRequest`: `.configured` (default, the configuration's delay), `.immediate` (X from the first frame) or `.delayed(3)`. Other presentations are unaffected.
+
+```swift
+.endurancePaywall(isPresented: $showPaywall, source: PaywallSource.onboarding, closeButton: .immediate)
+```
 
 **Dashboard paywalls must not have a close button.** The package can't delay RevenueCat's own close component, and the user would see two X. Remove it from the paywall in the RevenueCat dashboard (Paywalls v2). The package doesn't detect it; if one is left, it still works (it closes immediately, logged as `close`). Offerings without a dashboard paywall use RevenueCat's default paywall with its close button turned off.
 

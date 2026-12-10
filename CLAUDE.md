@@ -34,6 +34,8 @@ depende de Firebase: los eventos salen por `PaywallAnalytics`.
 - La X es del paquete en todas las fases: oculta `closeButtonDelay` (8 s por defecto,
   `PaywallCloseButtonTimer`) y después fade-in. Los paywalls del dashboard de RevenueCat
   no llevan botón de cerrar (el paquete no puede demorarlo y se verían dos X).
+- Por presentación (0.5.0): `closeButton: PaywallCloseButtonTiming` (`.configured` por defecto,
+  `.immediate`, `.delayed(_)`) en los modifiers y en `PaywallRequest`.
 
 ## Cómo validar
 

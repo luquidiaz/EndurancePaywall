@@ -20,10 +20,12 @@ public enum PaywallPresentationStyle: Sendable {
 public struct PaywallRequest: Identifiable, Hashable, Sendable {
     public let id: UUID
     public let source: String
+    public let closeButton: PaywallCloseButtonTiming
 
-    public init(source: String) {
+    public init(source: String, closeButton: PaywallCloseButtonTiming = .configured) {
         self.id = UUID()
         self.source = source
+        self.closeButton = closeButton
     }
 }
 
@@ -33,14 +35,18 @@ extension View {
     /// With `EndurancePaywallConfiguration.exitOffer` set, a close with the X
     /// from an enabled source may open the exit offer once; `onDismiss` then
     /// runs when the exit offer closes (once per presentation).
+    /// `closeButton` overrides when the X appears for this presentation only
+    /// (`.immediate`, `.delayed(_)`); the default keeps the configured delay.
     public func endurancePaywall(
         isPresented: Binding<Bool>,
         source: String,
         style: PaywallPresentationStyle = .standard,
+        closeButton: PaywallCloseButtonTiming = .configured,
         onDismiss: (() -> Void)? = nil
     ) -> some View {
         modifier(PaywallPresentationModifier<Never>(
-            isPresented: isPresented, source: source, style: style, placeholder: nil, onDismiss: onDismiss
+            isPresented: isPresented, source: source, style: style, closeButton: closeButton,
+            placeholder: nil, onDismiss: onDismiss
         ))
     }
 
@@ -51,15 +57,17 @@ extension View {
         isPresented: Binding<Bool>,
         source: String,
         style: PaywallPresentationStyle = .standard,
+        closeButton: PaywallCloseButtonTiming = .configured,
         unconfigured: Placeholder,
         onDismiss: (() -> Void)? = nil
     ) -> some View {
         modifier(PaywallPresentationModifier(
-            isPresented: isPresented, source: source, style: style, placeholder: unconfigured, onDismiss: onDismiss
+            isPresented: isPresented, source: source, style: style, closeButton: closeButton,
+            placeholder: unconfigured, onDismiss: onDismiss
         ))
     }
 
-    /// Presents the paywall for a request (its `source`), then sets it to `nil`.
+    /// Presents the paywall for a request (its `source` and `closeButton`), then sets it to `nil`.
     public func endurancePaywall(
         item: Binding<PaywallRequest?>,
         style: PaywallPresentationStyle = .standard,
@@ -91,11 +99,15 @@ struct PaywallItemPresentationModifier: ViewModifier {
         switch style {
         case .sheet:
             content.sheet(item: $item, onDismiss: mainDismissed) { request in
-                EndurancePaywallView<Never>(source: request.source, placeholder: nil, outcomeRecorder: recorder)
+                EndurancePaywallView<Never>(
+                    source: request.source, placeholder: nil, closeButton: request.closeButton, outcomeRecorder: recorder
+                )
             }
         case .fullScreen:
             content.fullScreenCover(item: $item, onDismiss: mainDismissed) { request in
-                EndurancePaywallView<Never>(source: request.source, placeholder: nil, outcomeRecorder: recorder)
+                EndurancePaywallView<Never>(
+                    source: request.source, placeholder: nil, closeButton: request.closeButton, outcomeRecorder: recorder
+                )
             }
         }
     }
@@ -113,6 +125,7 @@ struct PaywallPresentationModifier<Placeholder: View>: ViewModifier {
     @Binding var isPresented: Bool
     let source: String
     let style: PaywallPresentationStyle
+    let closeButton: PaywallCloseButtonTiming
     let placeholder: Placeholder?
     let onDismiss: (() -> Void)?
 
@@ -135,7 +148,9 @@ struct PaywallPresentationModifier<Placeholder: View>: ViewModifier {
     }
 
     private var paywall: EndurancePaywallView<Placeholder> {
-        EndurancePaywallView(source: source, placeholder: placeholder, outcomeRecorder: recorder)
+        EndurancePaywallView(
+            source: source, placeholder: placeholder, closeButton: closeButton, outcomeRecorder: recorder
+        )
     }
 
     private func mainDismissed() {
