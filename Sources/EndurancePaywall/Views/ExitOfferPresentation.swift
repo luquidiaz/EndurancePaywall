@@ -28,6 +28,16 @@ struct ExitOfferRequest: Identifiable {
     let triggerSource: String
     let triggerOfferingId: String?
     let configuration: PaywallExitOffer
+    /// Set when the native design is on and its offer package was found.
+    var native: ExitOfferNativeOffer? = nil
+}
+
+/// The native screen's package and prices, resolved before presenting.
+struct ExitOfferNativeOffer {
+    let design: PaywallExitOfferDesign
+    /// Bought by the button.
+    let package: Package
+    let pricing: ExitOfferPricing
 }
 
 /// Glue between the presentation modifiers, the pure `ExitOfferPolicy`,
@@ -80,11 +90,18 @@ enum ExitOfferCoordinator {
     ) -> ExitOfferRequest? {
         guard let exitOffer = configuration.exitOffer else { return nil }
         let offering = offerings.flatMap { resolve(exitOffer, in: $0) }
+        let native: ExitOfferNativeOffer? = exitOffer.nativeDesign.flatMap { design in
+            offering.flatMap { offering in
+                nativeOffer(design: design, exitOffering: offering,
+                            closedOffering: closedOffering(outcome: outcome, in: offerings))
+            }
+        }
         let candidate = offering.map { offering in
             ExitOfferCandidate(
                 offeringId: offering.identifier,
                 packageCount: offering.availablePackages.count,
-                isFlagged: exitOffer.requiredMetadataKey.map { ExitOfferMetadata.isTrue(offering.metadata[$0]) } ?? true
+                isFlagged: exitOffer.requiredMetadataKey.map { ExitOfferMetadata.isTrue(offering.metadata[$0]) } ?? true,
+                hasOfferPackage: exitOffer.nativeDesign == nil || native != nil
             )
         }
         let decision = ExitOfferPolicy.decide(
@@ -111,9 +128,37 @@ enum ExitOfferCoordinator {
                 offering: offering,
                 triggerSource: outcome.source,
                 triggerOfferingId: outcome.offeringId,
-                configuration: exitOffer
+                configuration: exitOffer,
+                native: native
             )
         }
+    }
+
+    /// The offering of the paywall that was closed (for the fallback regular price).
+    private static func closedOffering(outcome: PaywallOutcome?, in offerings: Offerings?) -> Offering? {
+        guard let offerings else { return nil }
+        if let id = outcome?.offeringId, let offering = offerings.offering(identifier: id) { return offering }
+        return offerings.current
+    }
+
+    /// Offer package and prices for the native screen; `nil` = nothing to sell.
+    static func nativeOffer(design: PaywallExitOfferDesign, exitOffering: Offering,
+                            closedOffering: Offering?) -> ExitOfferNativeOffer? {
+        let infos = exitOffering.availablePackages.map(productInfo)
+        let fallback = closedOffering?.lifetime.map(productInfo)
+        guard let pricing = ExitOfferPricingRule.resolve(exitPackages: infos, fallbackRegular: fallback, design: design),
+              let package = exitOffering.availablePackages.first(where: { $0.identifier == pricing.offer.packageId })
+        else { return nil }
+        return ExitOfferNativeOffer(design: design, package: package, pricing: pricing)
+    }
+
+    private static func productInfo(_ package: Package) -> ExitOfferProductInfo {
+        ExitOfferProductInfo(
+            packageId: package.identifier,
+            productId: package.storeProduct.productIdentifier,
+            price: package.storeProduct.price,
+            localizedPrice: package.storeProduct.localizedPriceString
+        )
     }
 
     /// Placement, then the fallback identifier. Never the current offering.
@@ -164,7 +209,9 @@ struct ExitOfferView: View {
     }
 
     var body: some View {
-        if isSurveyDone {
+        if isSurveyDone, let native = request.native {
+            ExitOfferNativeView(request: request, native: native)
+        } else if isSurveyDone {
             EndurancePaywallView<Never>(
                 source: PaywallSource.exitOffer,
                 placeholder: nil,
@@ -271,6 +318,7 @@ struct ExitOfferSurveyView: View {
 
     private func event(_ name: PaywallEvent.Name) -> PaywallEvent {
         PaywallEvent(name: name, source: PaywallSource.exitOffer,
-                     offeringId: request.offering.identifier, triggerSource: request.triggerSource)
+                     offeringId: request.offering.identifier, triggerSource: request.triggerSource,
+                     variant: request.native == nil ? nil : PaywallExitOfferDesign.variant)
     }
 }

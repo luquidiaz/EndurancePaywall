@@ -20,6 +20,10 @@ depende de Firebase: los eventos salen por `PaywallAnalytics`.
 - Exit offer (0.4.0, opt-in): `PaywallExitOffer`, `PaywallExitSurvey`, `PaywallFeedbackSink`;
   lógica pura en `ExitOfferPolicy`, presentación en `Views/ExitOfferPresentation.swift`.
   Spec: `../docs/specs/paywall-exit-offer.md`.
+- Exit offer nativo (0.6.0, opt-in): `PaywallExitOffer(nativeDesign: PaywallExitOfferDesign(...))`;
+  lógica pura en `Core/PaywallExitOfferDesign.swift` (`ExitOfferPricingRule`, `ExitGiftPose`),
+  vista en `Views/ExitOfferNativeView.swift` (compra con `Purchases.shared.purchase(package:)`,
+  eventos con `variant: native_gift`).
 
 ## Reglas
 

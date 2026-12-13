@@ -31,7 +31,9 @@ struct ConcurrencyTests {
         await Task.detached {
             analytics.track(PaywallEvent(name: .paywallClosed, source: "detached", reason: .swipe))
         }.value
-        #expect(recorder.names == [.paywallShown, .paywallClosed])
+        // Other suites run in parallel against the global configuration: count only this test's events.
+        let own = recorder.events.filter { ["background", "detached"].contains($0.source) }
+        #expect(own.map(\.name) == [.paywallShown, .paywallClosed])
     }
 
     @Test func viewRendersInEveryPhaseWithoutRevenueCat() async throws {

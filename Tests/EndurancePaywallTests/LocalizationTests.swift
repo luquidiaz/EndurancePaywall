@@ -12,6 +12,11 @@ struct LocalizationTests {
     static let keys = ["paywall.close", "paywall.unavailable.title", "paywall.unavailable.message",
                        "paywall.exit.survey.title", "paywall.exit.survey.question", "paywall.exit.survey.skip"]
         + PaywallExitSurveyOption.allCases.map(\.titleKey)
+        + ["paywall.exit.native.title", "paywall.exit.native.one_time", "paywall.exit.native.one_time_purchase",
+           "paywall.exit.native.subtitle", "paywall.exit.native.cta", "paywall.exit.native.restore",
+           "paywall.exit.native.terms", "paywall.exit.native.privacy", "paywall.exit.native.price_a11y",
+           "paywall.exit.native.error.title", "paywall.exit.native.error.purchase",
+           "paywall.exit.native.error.restore", "paywall.exit.native.restore_none", "paywall.exit.native.ok"]
 
     @Test(arguments: languages)
     func everyPackageStringIsTranslated(language: String) throws {

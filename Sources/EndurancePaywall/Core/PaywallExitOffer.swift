@@ -25,6 +25,9 @@ public struct PaywallExitOffer: Sendable, Equatable {
     public var closeButtonDelay: TimeInterval
     /// One-question survey before the offer (`nil` = no survey).
     public var survey: PaywallExitSurvey?
+    /// Native screen drawn by the package (0.6.0). `nil` (default) = the
+    /// RevenueCat dashboard paywall of the exit offering, as before.
+    public var nativeDesign: PaywallExitOfferDesign?
 
     public static let defaultPlacement = "exit_offer"
     public static let defaultMetadataKey = "exit_offer"
@@ -36,7 +39,8 @@ public struct PaywallExitOffer: Sendable, Equatable {
         requiredMetadataKey: String? = PaywallExitOffer.defaultMetadataKey,
         presentationDelay: TimeInterval = 0.4,
         closeButtonDelay: TimeInterval = 0,
-        survey: PaywallExitSurvey? = nil
+        survey: PaywallExitSurvey? = nil,
+        nativeDesign: PaywallExitOfferDesign? = nil
     ) {
         self.placement = placement
         self.fallbackOfferingId = fallbackOfferingId
@@ -45,13 +49,14 @@ public struct PaywallExitOffer: Sendable, Equatable {
         self.presentationDelay = presentationDelay
         self.closeButtonDelay = closeButtonDelay
         self.survey = survey
+        self.nativeDesign = nativeDesign
     }
 
     public static func == (lhs: PaywallExitOffer, rhs: PaywallExitOffer) -> Bool {
         lhs.placement == rhs.placement && lhs.fallbackOfferingId == rhs.fallbackOfferingId
             && lhs.sources == rhs.sources && lhs.requiredMetadataKey == rhs.requiredMetadataKey
             && lhs.presentationDelay == rhs.presentationDelay && lhs.closeButtonDelay == rhs.closeButtonDelay
-            && lhs.survey?.options == rhs.survey?.options
+            && lhs.survey?.options == rhs.survey?.options && lhs.nativeDesign == rhs.nativeDesign
     }
 }
 
@@ -120,6 +125,8 @@ public enum PaywallExitOfferSkipReason: String, Sendable, Equatable {
     case sameOffering = "same_offering"
     case noPackages = "no_packages"
     case notFlagged = "not_flagged"
+    /// Native design (0.6.0): no purchasable offer package with a StoreKit price.
+    case noOfferPackage = "no_offer_package"
 }
 
 /// What the resolved exit offering looks like (no RevenueCat types, for tests).
@@ -127,6 +134,8 @@ struct ExitOfferCandidate: Equatable {
     let offeringId: String
     let packageCount: Int
     let isFlagged: Bool
+    /// The native design found its offer package and price (always `true` without the native design).
+    var hasOfferPackage: Bool = true
 }
 
 /// How the first paywall ended, recorded by `EndurancePaywallView`.
@@ -162,6 +171,7 @@ enum ExitOfferPolicy {
         if candidate.offeringId == outcome.offeringId { return .skip(.sameOffering) }
         if candidate.packageCount == 0 { return .skip(.noPackages) }
         if configuration.requiredMetadataKey != nil, !candidate.isFlagged { return .skip(.notFlagged) }
+        if !candidate.hasOfferPackage { return .skip(.noOfferPackage) }
         return .present
     }
 }

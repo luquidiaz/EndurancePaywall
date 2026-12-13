@@ -48,6 +48,9 @@ public struct PaywallEvent: Sendable, Equatable {
     public var skipReason: PaywallExitOfferSkipReason?
     /// `exit_offer_survey_answered`: the option's raw value.
     public var answer: String?
+    /// Which screen of a source was shown (`native_gift` for the native exit
+    /// offer, 0.6.0). `nil` = the RevenueCat paywall; not sent.
+    public var variant: String?
 
     public init(
         name: Name,
@@ -61,7 +64,8 @@ public struct PaywallEvent: Sendable, Equatable {
         isPremium: Bool? = nil,
         triggerSource: String? = nil,
         skipReason: PaywallExitOfferSkipReason? = nil,
-        answer: String? = nil
+        answer: String? = nil,
+        variant: String? = nil
     ) {
         self.name = name
         self.source = source
@@ -75,6 +79,7 @@ public struct PaywallEvent: Sendable, Equatable {
         self.triggerSource = triggerSource
         self.skipReason = skipReason
         self.answer = answer
+        self.variant = variant
     }
 
     /// Parameters ready for Firebase Analytics (snake_case, only the ones set).
@@ -90,6 +95,7 @@ public struct PaywallEvent: Sendable, Equatable {
         if let triggerSource { parameters["trigger_source"] = triggerSource }
         if let skipReason { parameters["reason"] = skipReason.rawValue }
         if let answer { parameters["answer"] = answer }
+        if let variant { parameters["variant"] = variant }
         return parameters
     }
 }

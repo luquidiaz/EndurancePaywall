@@ -8,15 +8,17 @@ import SwiftUI
 /// light and dark (material background, secondary glyph).
 struct PaywallCloseButton: View {
     let isVisible: Bool
+    /// Over a dark brand background (native exit offer): white glyph on a translucent white circle.
+    var onDark: Bool = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Image(systemName: "xmark")
-                .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(.secondary)
-                .frame(width: 30, height: 30)
-                .background(Circle().fill(.thinMaterial))
+                .font(.system(size: onDark ? 16 : 14, weight: .bold))
+                .foregroundStyle(onDark ? AnyShapeStyle(Color.white) : AnyShapeStyle(.secondary))
+                .frame(width: onDark ? 34 : 30, height: onDark ? 34 : 30)
+                .background(Circle().fill(onDark ? AnyShapeStyle(Color.white.opacity(0.18)) : AnyShapeStyle(.thinMaterial)))
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }

@@ -122,6 +122,24 @@ struct FeedbackAPI: PaywallFeedbackSink {
 
 Never after a purchase, never when premium, never stacked: it opens after the first cover finishes dismissing, its X is visible at once, and the app's `onDismiss` runs when it closes. Not available when embedding `EndurancePaywallView` directly. Debug: `EndurancePaywall.resetExitOffer()`.
 
+#### Native exit offer screen (optional, 0.6.0)
+
+Instead of the RevenueCat dashboard paywall, the package can draw the exit offer itself: brand radial gradient, a floating 🎁 (still with Reduce Motion), "Before you go: Premium, forever", the offer price from StoreKit with the regular price struck through "· one time", "No subscription. No renewals. It's yours.", a yellow "Unlock forever · {price}" button that buys the package with RevenueCat, the X from the first frame and "Restore · Terms · Privacy". 14 languages.
+
+```swift
+EndurancePaywall.configure(..., exitOffer: PaywallExitOffer(
+    survey: PaywallExitSurvey(sink: FeedbackAPI()),          // optional, as before
+    nativeDesign: PaywallExitOfferDesign(
+        palette: .init(topHex: 0x1F6FE5, middleHex: 0x1452B5), // bottom, button (#FFD45C) and text have defaults
+        title: nil,                                            // or LocalizedStringResource("exit.title") from the app
+        benefits: [],                                          // optional LocalizedStringResource lines
+        termsURL: AppConfig.Links.terms,
+        privacyURL: AppConfig.Links.privacy
+    )))
+```
+
+Prices come from the exit offering: the offer is `$rc_lifetime` (or `offerPackageId`, or the first non-reference package); the struck-through price is the package `$rc_custom_regular_lifetime` (never sold here), else the lifetime of the paywall that was closed, and only when it costs more. With no priced offer package the exit offer is skipped (`exit_offer_skipped{reason: no_offer_package}`) and not marked as shown. Same rules and events as the RevenueCat exit offer, plus `variant: native_gift`. Without `nativeDesign` nothing changes.
+
 ## Events
 
 | Event | When | Extra parameters |
@@ -134,10 +152,10 @@ Never after a purchase, never when premium, never stacked: it opens after the fi
 | `purchase_failed` | Purchase error | `package_id`, `product_id`, `error_code` |
 | `restore_completed` | Restore finished | `is_premium` |
 | `restore_failed` | Restore error | `error_code` |
-| `exit_offer_skipped` | X close on an exit-offer source that didn't open it | `reason`: `already_shown`, `premium`, `no_offering`, `same_offering`, `no_packages`, `not_flagged` |
+| `exit_offer_skipped` | X close on an exit-offer source that didn't open it | `reason`: `already_shown`, `premium`, `no_offering`, `same_offering`, `no_packages`, `not_flagged`, `no_offer_package` (native screen, 0.6.0) |
 | `exit_offer_survey_shown` / `_answered` / `_skipped` | Survey before the exit offer | `answer` (`too_expensive`, `just_trying`, `missing_feature`, `not_clear`, `other`), `trigger_source` |
 
-All events carry `source` and, when known, `offering_id`. The exit offer's paywall events use `source: exit_offer` plus `trigger_source` (the closed paywall).
+All events carry `source` and, when known, `offering_id`. The exit offer's paywall events use `source: exit_offer` plus `trigger_source` (the closed paywall); the native exit offer screen (0.6.0) adds `variant: native_gift` to its events and to the survey's.
 
 ## The X
 

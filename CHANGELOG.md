@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0 - 2026-12-13
+
+Native exit offer screen, opt-in (design approved by Lucas on 2026-12-13). Additive: with `nativeDesign` unset (the default) the exit offer is still RevenueCat's `PaywallView`, and nothing else changes.
+
+- `PaywallExitOffer(nativeDesign:)` with `PaywallExitOfferDesign`: `palette` (`top`, `middle`, `bottom`, `button`, `buttonText`, `text`; `Palette(topHex:middleHex:bottomHex:)`), optional `title` and `benefits` (`LocalizedStringResource` from the app), `termsURL`, `privacyURL`, `offerPackageId` (default `$rc_lifetime`) and `regularPackageId` (default `$rc_custom_regular_lifetime`). `Color(paywallHex:)`.
+- The screen: full page, brand radial gradient, floating 🎁 (22 pt, 2.8 s, −4° to 3°, shadow; still with Reduce Motion), title, offer price from StoreKit, regular price struck through only when it is higher, yellow "Unlock forever · {price}" that buys with RevenueCat, X from the first frame (the exit offer's `closeButtonDelay`), "Restore · Terms · Privacy", alerts for failed purchase/restore. 14 languages.
+- Prices are resolved before presenting; with no priced offer package it is skipped with `exit_offer_skipped{reason: no_offer_package}` (new `PaywallExitOfferSkipReason.noOfferPackage`) and not marked as shown.
+- Same events as the RevenueCat exit offer (`paywall_shown`, `paywall_closed`, `purchase_*`, `restore_*`, `source: exit_offer`, `offering_id`, `trigger_source`) plus `variant: native_gift` (new `PaywallEvent.variant`, also on the survey events of a native exit offer).
+
 ## 0.5.0 - 2026-12-10
 
 Per-presentation control of the X timing. Additive: the default keeps the configured delay (8 s), so no call site changes behavior.

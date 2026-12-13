@@ -14,6 +14,8 @@ final class PaywallSession {
     let source: String
     /// Exit offer: the paywall whose close opened this one. Sent on every event.
     let triggerSource: String?
+    /// Screen variant (`native_gift`), sent on every event. `nil` = RevenueCat paywall.
+    let variant: String?
     private let analytics: any PaywallAnalytics
 
     private(set) var offeringId: String?
@@ -24,9 +26,10 @@ final class PaywallSession {
     private var packageId: String?
     private var productId: String?
 
-    init(source: String, triggerSource: String? = nil, analytics: any PaywallAnalytics) {
+    init(source: String, triggerSource: String? = nil, variant: String? = nil, analytics: any PaywallAnalytics) {
         self.source = source
         self.triggerSource = triggerSource
+        self.variant = variant
         self.analytics = analytics
     }
 
@@ -112,6 +115,6 @@ final class PaywallSession {
     }
 
     private func makeEvent(_ name: PaywallEvent.Name) -> PaywallEvent {
-        PaywallEvent(name: name, source: source, offeringId: offeringId, triggerSource: triggerSource)
+        PaywallEvent(name: name, source: source, offeringId: offeringId, triggerSource: triggerSource, variant: variant)
     }
 }
